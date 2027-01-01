@@ -18,8 +18,6 @@
     ]
   },
   "include": [
-    "src",
-    "api",
-    "vite.config.ts"
+    "api/**/*.ts"
   ]
 }
