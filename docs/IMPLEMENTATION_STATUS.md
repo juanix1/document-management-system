@@ -48,3 +48,12 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 - The current development-branch frontend completed its production build in an isolated Node 22 build sandbox.
 - This confirms frontend compilation and bundling only; authenticated browser workflows, API runtime behaviour and provider integrations still require separate verification.
 - The latest source is committed on `development`. A fresh Vercel preview deployment remains subject to the team's daily deployment quota; no new deployment is claimed here.
+
+
+## Private file storage and versioning
+- Enabled a private `workspace-documents` Neon Object Storage bucket on the development branch only. Production storage remains untouched.
+- Added branch-scoped storage credentials and configured the Vercel development/preview environment with the storage endpoint, region, bucket and sensitive S3 credentials.
+- `POST /api/create-upload-url` issues a short-lived, content-type-bound upload URL after tenant and document edit-permission checks. Allowed types are PDF, Word, Excel, PNG, JPEG and plain text; the maximum file size is 25 MB.
+- `POST /api/complete-upload` verifies the stored object with S3 HeadObject and records an immutable version in `document_versions`, serializing version-number allocation with a document row lock.
+- `GET /api/download-document` returns a five-minute private download URL only after tenant and document permission checks. The workspace lists latest versions and provides download controls.
+- The development frontend and API TypeScript build passed in a Node 22 sandbox. Browser-to-storage CORS and a real upload/download round trip have not yet been verified; do not treat file storage as fully end-to-end tested until that check passes.
