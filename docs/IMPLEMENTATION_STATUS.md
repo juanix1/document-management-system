@@ -26,3 +26,7 @@ The new endpoint is committed on the development branch. It has not yet been dep
 The dashboard now includes a document-register form with folder and expiry metadata. It creates a draft record only; no binary file is uploaded yet.
 
 The form and API are committed to the development branch. The current deployment quota still prevents a fresh preview build, so this interface change has not yet been browser-tested.
+
+## Additional safeguards
+
+Document dashboard counts and recent records now respect owner/admin visibility, document ownership and explicit user/role permissions.
