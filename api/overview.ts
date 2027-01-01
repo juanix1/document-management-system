@@ -26,8 +26,8 @@ export default async function handler(request: any, response: any) {
   }
   try {
     const sql = neon(databaseUrl);
-    const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 1`;
-    if (!memberships.length) return response.status(403).json({ error: "Workspace membership required." });
+    const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} LIMIT 2`;
+    if (memberships.length !== 1) return response.status(memberships.length ? 409 : 403).json({ error: memberships.length ? "Select an organisation before viewing documents." : "Workspace membership required." });
     const scopeId = memberships[0].scope_id;
     const canViewAll = ["owner", "admin"].includes(memberships[0].role);
     const [counts, recent] = await Promise.all([
@@ -35,7 +35,9 @@ export default async function handler(request: any, response: any) {
       sql`SELECT title, document_type, status, created_at FROM public.documents d WHERE d.organisation_id = ${scopeId} AND (${canViewAll} = true OR d.owner_user_id = ${userId} OR EXISTS (SELECT 1 FROM public.document_permissions dp WHERE dp.document_id = d.id AND dp.permission IN ('view','download','edit','manage') AND ((dp.subject_type = 'user' AND dp.subject_id = ${userId}) OR (dp.subject_type = 'role' AND dp.subject_id = ${memberships[0].role})))) ORDER BY d.created_at DESC LIMIT 6`
     ]);
         const folderOptions = await sql`SELECT id, name FROM public.folders WHERE organisation_id = ${scopeId} ORDER BY name LIMIT 200`;
-    return response.status(200).json({ metrics: [["Controlled records", String(counts[0].total), "Documents in this workspace"], ["Awaiting review", String(counts[0].review), "Currently in review"], ["Expiring in 30 days", String(counts[0].expiring), "Based on retention dates"]], records: recent.map((r:any)=>[r.document_type, r.title, new Date(r.created_at).toLocaleDateString("en-KE"), r.status]) , folders: folderOptions});
+    const reviewerOptions = ["owner","admin","reviewer"].includes(memberships[0].role) ? await sql`SELECT auth_user_id, role FROM public.memberships WHERE organisation_id = ${scopeId} AND role IN ('owner','admin','reviewer') AND auth_user_id <> ${userId} ORDER BY role, auth_user_id LIMIT 100` : [];
+    const pendingApprovals = await sql`SELECT ar.id AS approval_request_id, d.title, s.step_number, ar.created_at::text FROM public.approval_requests ar JOIN public.documents d ON d.id=ar.document_id JOIN public.approval_steps s ON s.request_id=ar.id WHERE d.organisation_id=${scopeId} AND ar.status='pending' AND s.reviewer_user_id=${userId} AND s.decision='pending' AND s.step_number=(SELECT MIN(s2.step_number) FROM public.approval_steps s2 WHERE s2.request_id=ar.id AND s2.decision='pending') ORDER BY ar.created_at LIMIT 100`;
+    return response.status(200).json({ metrics: [["Controlled records", String(counts[0].total), "Documents in this workspace"], ["Awaiting review", String(counts[0].review), "Currently in review"], ["Expiring in 30 days", String(counts[0].expiring), "Based on retention dates"]], records: recent.map((r:any)=>[r.document_type, r.title, new Date(r.created_at).toLocaleDateString("en-KE"), r.status]) , folders: folderOptions, reviewers: reviewerOptions, pendingApprovals});
   } catch {
     return response.status(503).json({ error: "Workspace overview could not be loaded." });
   }
