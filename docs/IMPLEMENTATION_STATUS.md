@@ -20,3 +20,9 @@ SQL query shapes and insert column sets were checked against the existing develo
 `POST /api/create-document` creates a draft document record with optional folder and expiry date. Binary upload, private object storage, versions and approval workflow remain to be wired.
 
 The new endpoint is committed on the development branch. It has not yet been deployed or browser-tested; the current verification is limited to schema inspection and non-executing SQL planning checks.
+
+## Interface connection
+
+The dashboard now includes a document-register form with folder and expiry metadata. It creates a draft record only; no binary file is uploaded yet.
+
+The form and API are committed to the development branch. The current deployment quota still prevents a fresh preview build, so this interface change has not yet been browser-tested.
