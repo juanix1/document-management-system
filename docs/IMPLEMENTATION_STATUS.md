@@ -30,3 +30,8 @@ The form and API are committed to the development branch. The current deployment
 ## Additional safeguards
 
 Document dashboard counts and recent records now respect owner/admin visibility, document ownership and explicit user/role permissions.
+
+
+## Approval workflow
+
+`POST /api/submit-document-approval` creates an ordered reviewer sequence for a draft/rejected document. `POST /api/review-document-approval` records each assigned reviewer decision and completes or rejects the request when the sequence finishes. These endpoints are not yet connected to a review UI or browser-tested.
