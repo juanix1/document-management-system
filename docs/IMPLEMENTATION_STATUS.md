@@ -35,3 +35,10 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 ## Approval workflow
 
 `POST /api/submit-document-approval` creates an ordered reviewer sequence for a draft/rejected document. `POST /api/review-document-approval` records each assigned reviewer decision and completes or rejects the request when the sequence finishes. These endpoints are not yet connected to a review UI or browser-tested.
+
+
+## Approval interface
+- Editors, administrators and owners can submit draft/rejected documents to an ordered reviewer sequence from the workspace.
+- Reviewers see only their current pending step and can approve or reject through the protected review endpoint.
+- The overview exposes tenant-scoped reviewer options and assigned pending approvals; multiple organisation memberships fail closed pending an explicit selector.
+- This workflow manages approval metadata only. File upload, binary version storage and private object storage remain outstanding.
