@@ -26,12 +26,13 @@ export default async function handler(request: any, response: any) {
   }
   try {
     const sql = neon(databaseUrl);
-    const memberships = await sql`SELECT organisation_id AS scope_id FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 1`;
+    const memberships = await sql`SELECT organisation_id AS scope_id, role FROM public.memberships WHERE auth_user_id = ${userId} ORDER BY id LIMIT 1`;
     if (!memberships.length) return response.status(403).json({ error: "Workspace membership required." });
     const scopeId = memberships[0].scope_id;
+    const canViewAll = ["owner", "admin"].includes(memberships[0].role);
     const [counts, recent] = await Promise.all([
-      sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'in_review')::int AS review, COUNT(*) FILTER (WHERE expires_on BETWEEN CURRENT_DATE AND CURRENT_DATE + 30)::int AS expiring FROM public.documents WHERE organisation_id = ${scopeId}`,
-      sql`SELECT title, document_type, status, created_at FROM public.documents WHERE organisation_id = ${scopeId} ORDER BY created_at DESC LIMIT 6`
+      sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'in_review')::int AS review, COUNT(*) FILTER (WHERE expires_on BETWEEN CURRENT_DATE AND CURRENT_DATE + 30)::int AS expiring FROM public.documents d WHERE d.organisation_id = ${scopeId} AND (${canViewAll} = true OR d.owner_user_id = ${userId} OR EXISTS (SELECT 1 FROM public.document_permissions dp WHERE dp.document_id = d.id AND dp.permission IN ('view','download','edit','manage') AND ((dp.subject_type = 'user' AND dp.subject_id = ${userId}) OR (dp.subject_type = 'role' AND dp.subject_id = ${memberships[0].role}))))`,
+      sql`SELECT title, document_type, status, created_at FROM public.documents d WHERE d.organisation_id = ${scopeId} AND (${canViewAll} = true OR d.owner_user_id = ${userId} OR EXISTS (SELECT 1 FROM public.document_permissions dp WHERE dp.document_id = d.id AND dp.permission IN ('view','download','edit','manage') AND ((dp.subject_type = 'user' AND dp.subject_id = ${userId}) OR (dp.subject_type = 'role' AND dp.subject_id = ${memberships[0].role})))) ORDER BY d.created_at DESC LIMIT 6`
     ]);
         const folderOptions = await sql`SELECT id, name FROM public.folders WHERE organisation_id = ${scopeId} ORDER BY name LIMIT 200`;
     return response.status(200).json({ metrics: [["Controlled records", String(counts[0].total), "Documents in this workspace"], ["Awaiting review", String(counts[0].review), "Currently in review"], ["Expiring in 30 days", String(counts[0].expiring), "Based on retention dates"]], records: recent.map((r:any)=>[r.document_type, r.title, new Date(r.created_at).toLocaleDateString("en-KE"), r.status]) , folders: folderOptions});
