@@ -61,3 +61,10 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 
 ## Latest development build verification (1 January 2027)
 - The current private-storage, upload, versioning and download changes passed `npm install --no-audit --no-fund` and `npm run build` in a Node 22 sandbox. The build includes TypeScript checking for serverless API source and Vite bundling. Browser CORS and a live upload/download round trip remain unverified.
+
+
+## Neon Object Storage verification (1 January 2027)
+- A development-branch smoke test used a short-lived presigned PUT URL to upload a text file to the private `workspace-documents` bucket, then a presigned GET URL to read back the exact content. The temporary verification object was deleted after the test.
+- A browser-style OPTIONS preflight for `PUT` returned HTTP 200 with `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Methods: PUT`; the bucket therefore has CORS enabled.
+- The current wildcard origin is broader than the production recommendation. Restrict CORS to the actual application origins before production exposure. The server-side upload/download smoke test does not replace a real browser upload test.
+- Vercel preview deployments remain paused by the team deployment quota; no deployment was attempted for this verification.
