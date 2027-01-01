@@ -12,7 +12,7 @@ export default async function handler(req:any,res:any){
  const documentId=typeof req.body?.document_id==="string"?req.body.document_id:"",reviewers=Array.isArray(req.body?.reviewer_user_ids)?req.body.reviewer_user_ids:[];
  if(!/^[0-9a-f-]{36}$/i.test(documentId)||reviewers.length<1||reviewers.length>10||reviewers.some((x:any)=>typeof x!=="string"||x.length<1||x.length>128)||new Set(reviewers).size!==reviewers.length||reviewers.includes(userId))return res.status(400).json({error:"Choose a document and between one and ten distinct reviewers other than yourself."});
  try{
-  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const selectedWorkspaceId=typeof req.headers["x-workspace-id"]==="string"?req.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
   const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select an organisation before submitting a document.":"Organisation membership required."});
   if(!["owner","admin","editor"].includes(m[0].role))return res.status(403).json({error:"Your role cannot submit documents for approval."});
