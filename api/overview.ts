@@ -33,7 +33,8 @@ export default async function handler(request: any, response: any) {
       sql`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'in_review')::int AS review, COUNT(*) FILTER (WHERE expires_on BETWEEN CURRENT_DATE AND CURRENT_DATE + 30)::int AS expiring FROM public.documents WHERE organisation_id = ${scopeId}`,
       sql`SELECT title, document_type, status, created_at FROM public.documents WHERE organisation_id = ${scopeId} ORDER BY created_at DESC LIMIT 6`
     ]);
-    return response.status(200).json({ metrics: [["Controlled records", String(counts[0].total), "Documents in this workspace"], ["Awaiting review", String(counts[0].review), "Currently in review"], ["Expiring in 30 days", String(counts[0].expiring), "Based on retention dates"]], records: recent.map((r:any)=>[r.document_type, r.title, new Date(r.created_at).toLocaleDateString("en-KE"), r.status]) });
+        const folderOptions = await sql`SELECT id, name FROM public.folders WHERE organisation_id = ${scopeId} ORDER BY name LIMIT 200`;
+    return response.status(200).json({ metrics: [["Controlled records", String(counts[0].total), "Documents in this workspace"], ["Awaiting review", String(counts[0].review), "Currently in review"], ["Expiring in 30 days", String(counts[0].expiring), "Based on retention dates"]], records: recent.map((r:any)=>[r.document_type, r.title, new Date(r.created_at).toLocaleDateString("en-KE"), r.status]) , folders: folderOptions});
   } catch {
     return response.status(503).json({ error: "Workspace overview could not be loaded." });
   }
