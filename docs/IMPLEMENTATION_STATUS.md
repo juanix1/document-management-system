@@ -57,3 +57,7 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 - `POST /api/complete-upload` verifies the stored object with S3 HeadObject and records an immutable version in `document_versions`, serializing version-number allocation with a document row lock.
 - `GET /api/download-document` returns a five-minute private download URL only after tenant and document permission checks. The workspace lists latest versions and provides download controls.
 - The development frontend and API TypeScript build passed in a Node 22 sandbox. Browser-to-storage CORS and a real upload/download round trip have not yet been verified; do not treat file storage as fully end-to-end tested until that check passes.
+
+
+## Latest development build verification (1 January 2027)
+- The current private-storage, upload, versioning and download changes passed `npm install --no-audit --no-fund` and `npm run build` in a Node 22 sandbox. The build includes TypeScript checking for serverless API source and Vite bundling. Browser CORS and a live upload/download round trip remain unverified.
