@@ -14,7 +14,7 @@ export default async function handler(req:any,res:any){
  const docId=typeof req.body?.document_id==="string"?req.body.document_id:"",key=typeof req.body?.object_key==="string"?req.body.object_key:"",filename=typeof req.body?.filename==="string"?req.body.filename.trim():"",mime=typeof req.body?.mime_type==="string"?req.body.mime_type:"";
  if(!/^[0-9a-f-]{36}$/i.test(docId)||!filename||filename.length>240||!key||!mime)return res.status(400).json({error:"Upload details are incomplete."});
  try{
-  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const selectedWorkspaceId=typeof req.headers["x-workspace-id"]==="string"?req.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
   const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select an organisation before completing upload.":"Workspace membership required."});
   const prefix="org/"+m[0].organisation_id+"/documents/"+docId+"/";
