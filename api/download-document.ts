@@ -15,7 +15,7 @@ export default async function handler(req:any,res:any){
  const versionId=typeof req.query?.version_id==="string"?req.query.version_id:"";
  if(!/^[0-9a-f-]{36}$/i.test(versionId))return res.status(400).json({error:"Choose a valid document version."});
  try{
-  const selectedWorkspaceId=typeof request.headers["x-workspace-id"]==="string"?request.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
+  const selectedWorkspaceId=typeof req.headers["x-workspace-id"]==="string"?req.headers["x-workspace-id"]:"";if(!selectedWorkspaceId)return res.status(400).json({error:"Select an active workspace."});
   const sql=neon(databaseUrl),m=await sql`SELECT organisation_id,role FROM public.memberships WHERE auth_user_id=${userId} AND organisation_id=${selectedWorkspaceId} LIMIT 2`;
   if(m.length!==1)return res.status(m.length?409:403).json({error:m.length?"Select an organisation before downloading.":"Workspace membership required."});
   const rows=await sql`SELECT v.object_key,v.original_filename,v.mime_type FROM public.document_versions v JOIN public.documents d ON d.id=v.document_id WHERE v.id=${versionId} AND d.organisation_id=${m[0].organisation_id} AND (d.owner_user_id=${userId} OR ${["owner","admin"].includes(m[0].role)} OR EXISTS(SELECT 1 FROM public.document_permissions p WHERE p.document_id=d.id AND p.subject_type='user' AND p.subject_id=${userId} AND p.permission IN ('view','download','edit','manage')) OR EXISTS(SELECT 1 FROM public.document_permissions p WHERE p.document_id=d.id AND p.subject_type='role' AND p.subject_id=${m[0].role} AND p.permission IN ('view','download','edit','manage')))`;
