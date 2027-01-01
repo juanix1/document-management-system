@@ -23,7 +23,7 @@ export default function App(){
     const tokenResult=await authClient.token();
     const token=tokenResult.data?.token;
     if(!token)throw new Error("Could not verify your secure session. Please sign in again.");
-    const result=await fetch("/api/me",{headers:{Authorization:"Bearer "+token}});
+    const result=await fetch("/api/me",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});
     const body=await result.json();
     if(!result.ok)throw new Error(body.error||"Workspace access is unavailable.");
     if(!cancelled){const available=Array.isArray(body.memberships)?body.memberships.filter((m:any)=>typeof m.scope_id==="string"&&typeof m.workspace_name==="string"):[];setWorkspaces(available);setSelectedWorkspaceId(current=>available.some((m:any)=>m.scope_id===current)?current:(available[0]?.scope_id??""));setWorkspaceAccess(available.length>0);setWorkspaceMessage("Workspace access verified.");}
@@ -43,7 +43,7 @@ export default function App(){
     const tokenResult=await authClient.token();
     const token=tokenResult.data?.token;
     if(!token)throw new Error("Secure session unavailable.");
-    const result=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token}});
+    const result=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});
     const body=await result.json();
     if(!result.ok)throw new Error(body.error||"Live workspace data is unavailable.");
     if(!cancelled){setOverview({metrics:Array.isArray(body.metrics)?body.metrics:[],records:Array.isArray(body.records)?body.records:[],folders:Array.isArray(body.folders)?body.folders:[],reviewers:Array.isArray(body.reviewers)?body.reviewers:[],pendingApprovals:Array.isArray(body.pendingApprovals)?body.pendingApprovals:[],documentFiles:Array.isArray(body.documentFiles)?body.documentFiles:[]});setOverviewStatus("ready");}
@@ -53,7 +53,7 @@ export default function App(){
   }
   loadOverview();
   return ()=>{cancelled=true;};
- },[workspaceAccess,session?.user?.id]);
+ },[workspaceAccess,selectedWorkspaceId,session?.user?.id]);
  async function createRecord(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   const form=e.currentTarget;
@@ -64,32 +64,32 @@ export default function App(){
    if(!token)throw new Error("Your secure session has expired. Sign in again.");
    const payload:any=Object.fromEntries(new FormData(form).entries());
    const endpoint=payload.kind==="document"?"/api/create-document":"/api/create-record";
-   const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+   const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify(payload)});
    const body=await result.json();
    if(!result.ok)throw new Error(body.error||"The record could not be saved.");
    form.reset();
    setCreateMessage("Saved successfully.");
    try{
     const freshToken=await authClient.token();
-    const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+freshToken.data?.token}});
+    const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});
     if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],folders:Array.isArray(data.folders)?data.folders:[],reviewers:Array.isArray(data.reviewers)?data.reviewers:[],pendingApprovals:Array.isArray(data.pendingApprovals)?data.pendingApprovals:[],documentFiles:Array.isArray(data.documentFiles)?data.documentFiles:[]});setOverviewStatus("ready");}
    }catch{}
   }catch(error){setCreateMessage(error instanceof Error?error.message:"The record could not be saved.");}
   finally{setCreateBusy(false);}
  }
- async function uploadDocumentFile(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const documentId=String(data.get("document_id")||"");const file=data.get("file");if(!(file instanceof File)||!file.size){setCreateMessage("Choose a file to upload.");return;}setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired.");const prep=await fetch("/api/create-upload-url",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({document_id:documentId,filename:file.name,mime_type:file.type,byte_size:file.size})});const pbody=await prep.json();if(!prep.ok)throw new Error(pbody.error||"Upload could not be prepared.");const put=await fetch(pbody.upload_url,{method:"PUT",headers:pbody.headers,body:file});if(!put.ok)throw new Error("The file could not be transferred to private storage.");const done=await fetch("/api/complete-upload",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({document_id:documentId,object_key:pbody.object_key,filename:file.name,mime_type:file.type})});const db=await done.json();if(!done.ok)throw new Error(db.error||"Upload could not be registered.");form.reset();setCreateMessage("File uploaded and saved as version "+db.version.version_number+".");}catch(e){setCreateMessage(e instanceof Error?e.message:"File upload failed.");}finally{setCreateBusy(false);}}
- async function downloadDocumentFile(versionId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();if(!t.data?.token)throw new Error("Your secure session has expired.");const r=await fetch("/api/download-document?version_id="+encodeURIComponent(versionId),{headers:{Authorization:"Bearer "+t.data.token}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Download could not be prepared.");window.location.assign(b.download_url);}catch(e){setCreateMessage(e instanceof Error?e.message:"Download could not be prepared.");}finally{setCreateBusy(false);}}
+ async function uploadDocumentFile(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;const data=new FormData(form);const documentId=String(data.get("document_id")||"");const file=data.get("file");if(!(file instanceof File)||!file.size){setCreateMessage("Choose a file to upload.");return;}setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired.");const prep=await fetch("/api/create-upload-url",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({document_id:documentId,filename:file.name,mime_type:file.type,byte_size:file.size})});const pbody=await prep.json();if(!prep.ok)throw new Error(pbody.error||"Upload could not be prepared.");const put=await fetch(pbody.upload_url,{method:"PUT",headers:pbody.headers,body:file});if(!put.ok)throw new Error("The file could not be transferred to private storage.");const done=await fetch("/api/complete-upload",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({document_id:documentId,object_key:pbody.object_key,filename:file.name,mime_type:file.type})});const db=await done.json();if(!done.ok)throw new Error(db.error||"Upload could not be registered.");form.reset();setCreateMessage("File uploaded and saved as version "+db.version.version_number+".");}catch(e){setCreateMessage(e instanceof Error?e.message:"File upload failed.");}finally{setCreateBusy(false);}}
+ async function downloadDocumentFile(versionId:string){setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();if(!t.data?.token)throw new Error("Your secure session has expired.");const r=await fetch("/api/download-document?version_id="+encodeURIComponent(versionId),{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId}});const b=await r.json();if(!r.ok)throw new Error(b.error||"Download could not be prepared.");window.location.assign(b.download_url);}catch(e){setCreateMessage(e instanceof Error?e.message:"Download could not be prepared.");}finally{setCreateBusy(false);}}
  async function submitApproval(e:FormEvent<HTMLFormElement>){
   e.preventDefault();const form=e.currentTarget;setCreateBusy(true);setCreateMessage("");
   try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");const payload=Object.fromEntries(new FormData(form).entries());
-   const result=await fetch("/api/submit-document-approval",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({document_id:payload.document_id,reviewer_user_ids:[payload.reviewer_user_id]})});const body=await result.json();if(!result.ok)throw new Error(body.error||"Approval could not be submitted.");
-   setCreateMessage("Document submitted for sequential review.");const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+fresh.data?.token}});if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],folders:Array.isArray(data.folders)?data.folders:[],reviewers:Array.isArray(data.reviewers)?data.reviewers:[],pendingApprovals:Array.isArray(data.pendingApprovals)?data.pendingApprovals:[]});}
+   const result=await fetch("/api/submit-document-approval",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({document_id:payload.document_id,reviewer_user_ids:[payload.reviewer_user_id]})});const body=await result.json();if(!result.ok)throw new Error(body.error||"Approval could not be submitted.");
+   setCreateMessage("Document submitted for sequential review.");const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],folders:Array.isArray(data.folders)?data.folders:[],reviewers:Array.isArray(data.reviewers)?data.reviewers:[],pendingApprovals:Array.isArray(data.pendingApprovals)?data.pendingApprovals:[]});}
   }catch(error){setCreateMessage(error instanceof Error?error.message:"Approval could not be submitted.");}finally{setCreateBusy(false);}
  }
  async function reviewApproval(id:string,decision:"approved"|"rejected"){
   setCreateBusy(true);setCreateMessage("");try{const t=await authClient.token();const token=t.data?.token;if(!token)throw new Error("Your secure session has expired. Sign in again.");
-   const result=await fetch("/api/review-document-approval",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({approval_request_id:id,decision})});const body=await result.json();if(!result.ok)throw new Error(body.error||"Review could not be saved.");
-   setCreateMessage("Review decision saved.");const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+fresh.data?.token}});if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],folders:Array.isArray(data.folders)?data.folders:[],reviewers:Array.isArray(data.reviewers)?data.reviewers:[],pendingApprovals:Array.isArray(data.pendingApprovals)?data.pendingApprovals:[]});}
+   const result=await fetch("/api/review-document-approval",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({approval_request_id:id,decision})});const body=await result.json();if(!result.ok)throw new Error(body.error||"Review could not be saved.");
+   setCreateMessage("Review decision saved.");const fresh=await authClient.token();const refreshed=await fetch("/api/overview",{headers:{Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId?.token}});if(refreshed.ok){const data=await refreshed.json();setOverview({metrics:Array.isArray(data.metrics)?data.metrics:[],records:Array.isArray(data.records)?data.records:[],folders:Array.isArray(data.folders)?data.folders:[],reviewers:Array.isArray(data.reviewers)?data.reviewers:[],pendingApprovals:Array.isArray(data.pendingApprovals)?data.pendingApprovals:[]});}
   }catch(error){setCreateMessage(error instanceof Error?error.message:"Review could not be saved.");}finally{setCreateBusy(false);}
  }
  async function createWorkspace(e:FormEvent){
@@ -98,7 +98,7 @@ export default function App(){
    const tokenResult=await authClient.token();
    const token=tokenResult.data?.token;
    if(!token)throw new Error("Your session could not be verified. Please sign in again.");
-   const result=await fetch("/api/create-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name:workspaceName})});
+   const result=await fetch("/api/create-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"x-workspace-id":selectedWorkspaceId},body:JSON.stringify({name:workspaceName})});
    const body=await result.json();
    if(!result.ok)throw new Error(body.error||"Workspace setup failed.");
    setWorkspaceAccess(true);setWorkspaceMessage("Workspace created successfully.");
