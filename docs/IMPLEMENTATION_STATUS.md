@@ -42,3 +42,9 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 - Reviewers see only their current pending step and can approve or reject through the protected review endpoint.
 - The overview exposes tenant-scoped reviewer options and assigned pending approvals; multiple organisation memberships fail closed pending an explicit selector.
 - This workflow manages approval metadata only. File upload, binary version storage and private object storage remain outstanding.
+
+
+## Build verification (1 January 2027)
+- The current development-branch frontend completed its production build in an isolated Node 22 build sandbox.
+- This confirms frontend compilation and bundling only; authenticated browser workflows, API runtime behaviour and provider integrations still require separate verification.
+- The latest source is committed on `development`. A fresh Vercel preview deployment remains subject to the team's daily deployment quota; no new deployment is claimed here.
