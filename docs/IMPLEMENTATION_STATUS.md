@@ -40,7 +40,7 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 ## Approval interface
 - Editors, administrators and owners can submit draft/rejected documents to an ordered reviewer sequence from the workspace.
 - Reviewers see only their current pending step and can approve or reject through the protected review endpoint.
-- The overview exposes tenant-scoped reviewer options and assigned pending approvals; multiple organisation memberships fail closed pending an explicit selector.
+- Multi-workspace accounts now require an explicit active-workspace selection; the UI persists the selected ID and protected APIs enforce membership and tenant scope on each request.
 - This workflow manages approval metadata only. File upload, binary version storage and private object storage remain outstanding.
 
 
