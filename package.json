@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:security": "node --test tests/workspace-security.test.mjs"
+    "test:security": "node --test tests/workspace-security.test.mjs",
+    "prebuild": "npm run test:security"
   },
   "dependencies": {
     "@neon/auth": "latest",
