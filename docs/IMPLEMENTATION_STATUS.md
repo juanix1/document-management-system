@@ -68,3 +68,15 @@ Document dashboard counts and recent records now respect owner/admin visibility,
 - A browser-style OPTIONS preflight for `PUT` returned HTTP 200 with `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Methods: PUT`; the bucket therefore has CORS enabled.
 - The current wildcard origin is broader than the production recommendation. Restrict CORS to the actual application origins before production exposure. The server-side upload/download smoke test does not replace a real browser upload test.
 - Vercel preview deployments remain paused by the team deployment quota; no deployment was attempted for this verification.
+
+
+## Final workspace and infrastructure verification — 2 January 2027
+
+- Multi-workspace accounts now require an explicit active-workspace choice when more than one membership exists. The choice is persisted in browser storage, changing it updates the active selection, and protected interface requests send the selected workspace ID.
+- Every protected API route is covered by the workspace-security test: bearer-token verification, selected-workspace header, membership validation, tenant-scoped lookup, and fail-closed handling unless exactly one membership matches.
+- The development security/build workflow passed after the explicit selector change: security tests, production build, and runtime smoke test.
+- The production Neon branch has its product migration applied and the public application tables verified. Production Neon Auth is provisioned, localhost origins are disabled, and the production Vercel origin is trusted.
+- Production-only database and Neon Auth environment variables are saved in the matching Vercel project. This does not mean a new production deployment has occurred.
+- Fresh Vercel deployments are currently blocked by the team's daily deployment API quota. The tested code remains on the `development` branch; production `main` has not been replaced.
+
+- Document storage follow-up: a private `workspace-documents` bucket and branch-scoped credentials are configured for both development and production, with the credentials stored as Vercel secrets. Browser CORS and a live upload/download round trip still need verification.
